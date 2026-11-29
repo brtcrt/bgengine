@@ -60,7 +60,7 @@ Mouse uniforms don't do anything on Windows: the icon layer sits on top and rece
 
 ### Building on Windows
 
-With Qt 6.11 (MSVC, plus the Qt Multimedia and Qt Shader Tools modules) and Visual Studio:
+With Qt 6.10 or newer (MSVC, plus the Qt Multimedia and Qt Shader Tools modules) and Visual Studio:
 
 ```bat
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=dist/BgEngine

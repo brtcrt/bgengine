@@ -21,14 +21,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # aqtinstall (used by install-qt-action) and its compression libraries are
+      # tested on this Python; the runner's default can be newer than they support.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Qt 6.10, not 6.11: from 6.11 on Qt splits its Windows packages per compiler
+      # and no aqtinstall release can install that layout yet (it 404s on Updates.xml).
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.11.*'
+          version: '6.10.*'
           host: windows
           target: desktop
           arch: win64_msvc2022_64
           modules: qtmultimedia qtshadertools
+          aqtversion: '==3.3.*'
           cache: true
 
       # Puts cl.exe, and the CMake/Ninja that ship with Visual Studio, on PATH.
