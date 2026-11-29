@@ -84,6 +84,8 @@ Q_SIGNALS:
     void frameTick();
 
 private:
+    void updateSmoothedMouse();
+
     QString m_sourceMode = QStringLiteral("shader");
     QString m_shaderMode = QStringLiteral("shadertoy");
     QString m_imageSource;
@@ -93,6 +95,9 @@ private:
     bool m_mouseUniforms = true;
     QSizeF m_renderSize;
     QPointF m_mousePosition;
+    // What the shaders actually see: eases toward m_mousePosition every frame
+    QPointF m_smoothedMousePosition;
+    qreal m_lastFrameTime = 0.0;
     QPointF m_lastPressedPosition;
     bool m_mousePressed = false;
     QElapsedTimer m_clock;

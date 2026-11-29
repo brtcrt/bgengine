@@ -1,0 +1,79 @@
+name: Windows build
+
+# Builds bgengine-host + bgengine-preview with MSVC, bundles every Qt DLL/plugin/QML
+# module they need (windeployqt) and uploads a ready-to-run zip.
+# Pushing a tag like v0.2.0 also attaches the zip to a GitHub Release.
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write # only used to publish the release on tag pushes
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.11.*'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia qtshadertools
+          cache: true
+
+      # Puts cl.exe, and the CMake/Ninja that ship with Visual Studio, on PATH.
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/dist/BgEngine"
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Install and deploy Qt runtime
+        run: cmake --install build
+
+      - name: Check the bundle
+        shell: pwsh
+        run: |
+          $root = "dist/BgEngine"
+          foreach ($f in "bin/bgengine-host.exe", "bin/bgengine-preview.exe", "bin/bgengineengine.dll",
+                         "bin/qsb.exe", "bin/Qt6Core.dll", "Start BgEngine.cmd", "bin/Qt6Quick.dll", "bin/qt.conf",
+                         "plugins/platforms/qwindows.dll",
+                         "qml/BgEngine/qmldir", "qml/QtMultimedia/qmldir", "qml/QtQuick/Controls/Material/qmldir",
+                         "wallpapers/PlasmaGlobe.frag") {
+            if (-not (Test-Path "$root/$f")) { throw "Missing from bundle: $f" }
+          }
+          Get-ChildItem -Recurse dist/BgEngine | Measure-Object -Property Length -Sum |
+            ForEach-Object { "Bundle: {0} files, {1:N1} MB" -f $_.Count, ($_.Sum / 1MB) }
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/BgEngine -DestinationPath BgEngine-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BgEngine-windows-x64
+          path: dist/BgEngine
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: BgEngine-windows-x64.zip
+          generate_release_notes: true
