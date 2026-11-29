@@ -151,9 +151,9 @@ void BgEngineController::setMousePosition(const QPointF &mousePosition)
         return;
     }
 
+    // iMouse is updated from advanceFrame() as the smoothed position catches up
     m_mousePosition = mousePosition;
     Q_EMIT mousePositionChanged();
-    Q_EMIT mouseUniformChanged();
 }
 
 bool BgEngineController::mousePressed() const
@@ -196,12 +196,12 @@ QVector4D BgEngineController::iMouse() const
     }
 
     // Shadertoy wants mouse y from the bottom, but Qt uses top left origin
-    const qreal y = qMax<qreal>(0.0, m_renderSize.height() - m_mousePosition.y());
+    const qreal y = qMax<qreal>(0.0, m_renderSize.height() - m_smoothedMousePosition.y());
     const qreal pressY = qMax<qreal>(0.0, m_renderSize.height() - m_lastPressedPosition.y());
     const qreal sign = m_mousePressed ? 1.0 : -1.0;
 
     return QVector4D(
-        static_cast<float>(m_mousePosition.x()),
+        static_cast<float>(m_smoothedMousePosition.x()),
         static_cast<float>(y),
         static_cast<float>(m_lastPressedPosition.x() * sign),
         static_cast<float>(pressY * sign));
@@ -221,13 +221,40 @@ void BgEngineController::advanceFrame()
 
     // Shaders use this as iFrame.
     ++m_frame;
+    updateSmoothedMouse();
     Q_EMIT frameTick();
+}
+
+void BgEngineController::updateSmoothedMouse()
+{
+    const qreal now = time();
+    // Clamp so a stall (or the very first frame) doesn't turn into a snap
+    const qreal dt = qBound<qreal>(0.0, now - m_lastFrameTime, 0.1);
+    m_lastFrameTime = now;
+
+    if (m_smoothedMousePosition == m_mousePosition) {
+        return;
+    }
+
+    // Exponential ease toward the real cursor. Based on elapsed time rather than
+    // frames so it feels the same at any FPS cap. Bigger = slower / smoother.
+    constexpr qreal smoothingSeconds = 0.35;
+    const qreal alpha = 1.0 - qExp(-dt / smoothingSeconds);
+    const QPointF delta = m_mousePosition - m_smoothedMousePosition;
+
+    if (delta.manhattanLength() < 0.05) {
+        m_smoothedMousePosition = m_mousePosition;
+    } else {
+        m_smoothedMousePosition += delta * alpha;
+    }
+    Q_EMIT mouseUniformChanged();
 }
 
 void BgEngineController::resetClock()
 {
     m_clock.restart();
     m_pausedAt = 0.0;
+    m_lastFrameTime = 0.0;
     m_frame = 0;
     Q_EMIT frameTick();
 }

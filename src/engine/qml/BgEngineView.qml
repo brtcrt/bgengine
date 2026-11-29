@@ -85,11 +85,17 @@ Item {
         effectOpacity: root.effectOpacity
     }
 
-    // I doubt these work btw didn't bother checking
     HoverHandler {
         id: hoverHandler
         enabled: root.mouseUniforms
-        onPointChanged: engine.mousePosition = point.position
+        // When the cursor leaves the wallpaper (onto a panel, a window, another
+        // screen) the handler resets its point to (0,0). Only take positions while
+        // actually hovered so iMouse keeps the last real position instead of jumping.
+        onPointChanged: {
+            if (hovered) {
+                engine.mousePosition = point.position
+            }
+        }
     }
 
     TapHandler {

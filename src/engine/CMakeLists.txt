@@ -38,24 +38,45 @@ target_link_libraries(bgengineengine
         Qt6::Quick
 )
 
-set_target_properties(bgengineengineplugin PROPERTIES
-    PREFIX "lib"
-    BUILD_RPATH "$ORIGIN"
-    INSTALL_RPATH "$ORIGIN"
-)
+if(WIN32)
+    # The backing DLL lands next to the executables (CMAKE_RUNTIME_OUTPUT_DIRECTORY)
+    # so the QML plugin in qml/BgEngine can find it through the normal DLL search.
+    # Export everything so MSVC also produces an import library for it.
+    set_target_properties(bgengineengine PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+else()
+    set_target_properties(bgengineengineplugin PROPERTIES
+        PREFIX "lib"
+        BUILD_RPATH "$ORIGIN"
+        INSTALL_RPATH "$ORIGIN"
+    )
 
-set_target_properties(bgengineengine PROPERTIES
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/BgEngine"
-)
+    set_target_properties(bgengineengine PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/BgEngine"
+    )
+endif()
 
 install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/BgEngine/"
-    DESTINATION "${KDE_INSTALL_QMLDIR}/BgEngine"
+    DESTINATION "${BGENGINE_QMLDIR}/BgEngine"
     PATTERN "*.a" EXCLUDE
     PATTERN "*.so" EXCLUDE
+    PATTERN "*.dll" EXCLUDE
+    PATTERN "*.lib" EXCLUDE
     PATTERN "*.qrc" EXCLUDE
-    PATTERN "bgengineengineplugin.so" EXCLUDE
 )
 
-install(TARGETS bgengineengine bgengineengineplugin
-    LIBRARY DESTINATION "${KDE_INSTALL_QMLDIR}/BgEngine"
-)
+if(WIN32)
+    install(TARGETS bgengineengine
+        RUNTIME DESTINATION "${BGENGINE_BINDIR}"
+        LIBRARY DESTINATION "${BGENGINE_BINDIR}"
+        ARCHIVE DESTINATION lib
+    )
+    install(TARGETS bgengineengineplugin
+        RUNTIME DESTINATION "${BGENGINE_QMLDIR}/BgEngine"
+        LIBRARY DESTINATION "${BGENGINE_QMLDIR}/BgEngine"
+        ARCHIVE DESTINATION lib
+    )
+else()
+    install(TARGETS bgengineengine bgengineengineplugin
+        LIBRARY DESTINATION "${BGENGINE_QMLDIR}/BgEngine"
+    )
+endif()

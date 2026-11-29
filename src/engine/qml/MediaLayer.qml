@@ -39,7 +39,8 @@ Item {
         id: videoOutput
         anchors.fill: parent
         visible: root.sourceMode === "video" || root.sourceMode === "composite"
-        fillMode: VideoOutput.PreserveAspectCrop
+        // VideoOutput's Stretch/Fit/Crop use the same values as Image's
+        fillMode: root.fillMode
     }
 
     onPausedChanged: {
