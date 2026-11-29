@@ -9,7 +9,6 @@ project(bgengine
 set(BGENGINE_ID "org.brtcrt.bgengine" CACHE STRING "KDE plugin id")
 set(BGENGINE_DISPLAY_NAME "BgEngine" CACHE STRING "Human-readable product name")
 
-set(QT_MIN_VERSION "6.11.0")
 set(KF_MIN_VERSION "6.27.0")
 
 # Plasma is the Linux target, the standalone host is the Windows target.
@@ -23,6 +22,15 @@ else()
 endif()
 option(BGENGINE_PLASMA "Build the KDE Plasma wallpaper package and Plasma apply support" ${_bgengine_plasma_default})
 option(BGENGINE_HOST "Build bgengine-host, the standalone desktop wallpaper app (used on Windows)" ${_bgengine_host_default})
+
+# Plasma (KF 6.27) needs Qt 6.11. The Windows build only needs 6.10, which is what
+# CI uses: Qt 6.11 split its Windows packages per compiler and aqtinstall (the tool
+# that downloads Qt in GitHub Actions) can't install that layout yet.
+if(BGENGINE_PLASMA)
+    set(QT_MIN_VERSION "6.11.0")
+else()
+    set(QT_MIN_VERSION "6.10.0")
+endif()
 
 if(BGENGINE_PLASMA)
     find_package(ECM ${KF_MIN_VERSION} REQUIRED NO_MODULE)
